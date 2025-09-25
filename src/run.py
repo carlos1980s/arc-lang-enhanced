@@ -170,13 +170,31 @@ class InstructionsScore(BaseModel):
             },
         ]
 
-        return (
-            await get_next_structure(
-                structure=ReviseInstructionsResponse,
-                messages=messages,
-                model=step.instruction_model,
-            )
-        ).revised_instructions
+        revised_response = await get_next_structure(
+            structure=ReviseInstructionsResponse,
+            messages=messages,
+            model=step.instruction_model,
+        )
+
+        # Save revised instructions to file for later inspection
+        instructions_dir = Path("instructions")
+        instructions_dir.mkdir(exist_ok=True)
+        instructions_file = instructions_dir / f"{c.task_id}_revised_instructions.txt"
+
+        with open(instructions_file, "a") as f:
+            f.write(f"\n{'='*60}\n")
+            f.write(f"Task ID: {c.task_id}\n")
+            f.write(f"Model: {step.instruction_model}\n")
+            f.write(f"Timestamp: {uuid.uuid4()}\n")
+            f.write(f"Revision Type: REVISED\n")
+            f.write(f"{'='*60}\n")
+            f.write(f"REASONING FOR WHY OLD INSTRUCTIONS WERE WRONG:\n")
+            f.write(revised_response.reasoning_for_why_old_instructions_are_wrong)
+            f.write(f"\n\nREVISED INSTRUCTIONS:\n")
+            f.write(revised_response.revised_instructions)
+            f.write(f"\n{'='*60}\n\n")
+
+        return revised_response.revised_instructions
 
 
 def get_grid_similarity(
@@ -404,6 +422,21 @@ async def get_instructions_from_challenge(c: Challenge, step: Step) -> str:
             messages=messages,
             model=step.instruction_model,
         )
+
+        # Save instructions to file for later inspection
+        instructions_dir = Path("instructions")
+        instructions_dir.mkdir(exist_ok=True)
+        instructions_file = instructions_dir / f"{c.task_id}_instructions.txt"
+
+        with open(instructions_file, "a") as f:
+            f.write(f"\n{'='*60}\n")
+            f.write(f"Task ID: {c.task_id}\n")
+            f.write(f"Model: {step.instruction_model}\n")
+            f.write(f"Timestamp: {uuid.uuid4()}\n")
+            f.write(f"{'='*60}\n")
+            f.write(instructions.instructions)
+            f.write(f"\n{'='*60}\n\n")
+
         return instructions.instructions
 
 
@@ -494,13 +527,31 @@ async def get_pooling_instruction_from_scores(
         },
     ]
 
-    return (
-        await get_next_structure(
-            structure=ReviseInstructionsResponse,
-            messages=messages,
-            model=step.instruction_model,
-        )
-    ).revised_instructions
+    pooled_response = await get_next_structure(
+        structure=ReviseInstructionsResponse,
+        messages=messages,
+        model=step.instruction_model,
+    )
+
+    # Save pooled instructions to file for later inspection
+    instructions_dir = Path("instructions")
+    instructions_dir.mkdir(exist_ok=True)
+    instructions_file = instructions_dir / f"{c.task_id}_pooled_instructions.txt"
+
+    with open(instructions_file, "a") as f:
+        f.write(f"\n{'='*60}\n")
+        f.write(f"Task ID: {c.task_id}\n")
+        f.write(f"Model: {step.instruction_model}\n")
+        f.write(f"Timestamp: {uuid.uuid4()}\n")
+        f.write(f"Revision Type: POOLED\n")
+        f.write(f"{'='*60}\n")
+        f.write(f"REASONING FOR WHY OLD INSTRUCTIONS WERE WRONG:\n")
+        f.write(pooled_response.reasoning_for_why_old_instructions_are_wrong)
+        f.write(f"\n\nPOOLED INSTRUCTIONS:\n")
+        f.write(pooled_response.revised_instructions)
+        f.write(f"\n{'='*60}\n\n")
+
+    return pooled_response.revised_instructions
 
 
 class Guess(BaseModel):
@@ -1019,16 +1070,19 @@ async def run() -> None:
     from src.configs.fast_configs import mini_config, mini_for_testing
     from src.configs.oss_configs import oss_config
     from src.configs.gpt_configs import gpt_config_prod
+    from src.configs.grok3_config import grok3_config
+    from src.configs.grok4_fast_config import grok4_fast_config
+    from src.configs.grok4_simple_config import grok4_simple_config
 
     await run_from_json(
         challenges_path=challenges_path,
         truth_solutions_path=solutions_path,
-        config=grok_config_prod,
+        config=grok4_simple_config,
         attempts_path=attempts_path,
         temp_attempts_dir=temp_attempts_path,
         limit=1,
         offset=0,
-        # task_ids={"b0039139", "20270e3b"},
+        task_ids={"135a2760"},  # Retry puzzle 135a2760
     )
 
     if solutions_path:

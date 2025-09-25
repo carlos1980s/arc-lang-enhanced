@@ -8,10 +8,28 @@ wheels/
 
 # Virtual environments
 .venv
+venv/
 
-.idea/
+# Environment variables and sensitive data
 .env
+*_api_key*
+
+# Results and temporary files
 .run
 attempts/
-.DS_Store
 logs/
+results/
+*.log
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Custom instruction results
+injected_instruction_results/

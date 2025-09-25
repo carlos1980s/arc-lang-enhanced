@@ -114,25 +114,25 @@ def retry_with_backoff(
 
 
 openai_client = AsyncOpenAI(
-    api_key=os.environ["OPENAI_API_KEY"], timeout=3600, max_retries=2
+    api_key=os.environ.get("OPENAI_API_KEY", "dummy-key"), timeout=3600, max_retries=2
 )
 anthropic_client = AsyncAnthropic(
     api_key=os.environ.get("ANTHROPIC_API_KEY"), timeout=2500, max_retries=2
 )
 deepseek_client = AsyncOpenAI(
-    api_key=os.environ["DEEPSEEK_API_KEY"],
+    api_key=os.environ.get("DEEPSEEK_API_KEY", "dummy-key"),
     base_url="https://api.deepseek.com",
     timeout=2500,
     max_retries=2,
 )
 openrouter_client = AsyncOpenAI(
-    api_key=os.environ["OPENROUTER_API_KEY"],
+    api_key=os.environ.get("OPENROUTER_API_KEY", "dummy-key"),
     base_url="https://openrouter.ai/api/v1",
     timeout=2500,
     max_retries=2,
 )
 gemini_client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"],
+    api_key=os.environ.get("GEMINI_API_KEY", "dummy-key"),
 )
 
 # Semaphore to limit concurrent API calls to 100
@@ -178,7 +178,7 @@ async def get_next_structure(
                 res = await _get_next_structure_anthropic(
                     structure=structure, model=model, messages=messages
                 )
-            elif model in [Model.grok_4, Model.grok_3_mini_fast]:
+            elif model in [Model.grok_4, Model.grok_4_fast_reasoning, Model.grok_4_fast_non_reasoning, Model.grok_3, Model.grok_3_mini_fast]:
                 res = await _get_next_structure_xai(
                     structure=structure, model=model, messages=messages
                 )
@@ -394,6 +394,21 @@ MODEL_PRICING_D: dict[Model, ModelPricing] = {
         reasoning_tokens=1_500 / 1_000_000,
         completion_tokens=1_500 / 1_000_000,
     ),
+    Model.grok_3: ModelPricing(
+        prompt_tokens=150 / 1_000_000,
+        reasoning_tokens=800 / 1_000_000,
+        completion_tokens=800 / 1_000_000,
+    ),
+    Model.grok_4_fast_reasoning: ModelPricing(
+        prompt_tokens=200 / 1_000_000,
+        reasoning_tokens=500 / 1_000_000,
+        completion_tokens=500 / 1_000_000,
+    ),
+    Model.grok_4_fast_non_reasoning: ModelPricing(
+        prompt_tokens=200 / 1_000_000,
+        reasoning_tokens=500 / 1_000_000,
+        completion_tokens=500 / 1_000_000,
+    ),
     Model.grok_3_mini_fast: ModelPricing(
         prompt_tokens=60 / 1_000_000,
         reasoning_tokens=400 / 1_000_000,
@@ -499,7 +514,8 @@ async def _get_next_structure_xai(
             ]
         }
     )
-    api_keys = os.environ["XAI_API_KEY"].split(",")
+    api_keys_str = os.environ.get("XAI_API_KEY", "dummy-key")
+    api_keys = api_keys_str.split(",") if api_keys_str else ["dummy-key"]
     xai_client = XaiAsyncClient(
         api_key=random.choice(api_keys),
         timeout=3_010,

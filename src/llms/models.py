@@ -28,6 +28,9 @@ class Model(str, Enum):
     opus_4 = "claude-opus-4-20250514"
 
     grok_4 = "grok-4"
+    grok_4_fast_reasoning = "grok-4-fast-reasoning"
+    grok_4_fast_non_reasoning = "grok-4-fast-non-reasoning"
+    grok_3 = "grok-3"
     grok_3_mini_fast = "grok-3-mini-fast"
 
     openrouter_sonnet_3_7_thinking = "anthropic/claude-3.7-sonnet:thinking"
